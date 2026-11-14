@@ -9,6 +9,8 @@ export interface Winner {
 /** Who got paid when a round just ended (BETTING → BETWEEN_ROUNDS), from the balance change. */
 export function roundWinners(prev: RoomState, next: RoomState): Winner[] {
   if (prev.phase !== 'BETTING' || next.phase !== 'BETWEEN_ROUNDS') return [];
+  // A restarted room that went back to an earlier round is not a win: a round that really ends keeps its number and moves the counter on.
+  if (next.roundNumber !== prev.roundNumber || (next.rev ?? 0) <= (prev.rev ?? 0)) return [];
   return next.players.flatMap((p) => {
     const before = prev.players.find((q) => q.userId === p.userId)?.sessionBalance ?? p.sessionBalance;
     return p.sessionBalance > before ? [{ userId: p.userId, name: p.name, gain: p.sessionBalance - before }] : [];

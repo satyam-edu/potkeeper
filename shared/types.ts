@@ -31,6 +31,7 @@ export interface RoomState {
   roundLog: Record<string, number>[]; // one entry per finished round: each player's net (payout minus what they put in), by userId
   settledBalances: Record<string, number>; // balances wallets already hold from an earlier save of this room (set by REOPEN_GAME)
   settledRounds: number; // rounds already counted by that save
+  rev: number; // counts every change that matters (not a join or a connection change); a phone keeps the newest one it saw so a restarted room can take the round in play back
   historyStack: Snapshot[]; // last UNDO_DEPTH pre-action snapshots
 }
 export type Snapshot = Omit<RoomState, 'historyStack'>;
@@ -54,7 +55,20 @@ export type ClientMessage =
   | { t: 'REMOVE_PLAYER'; userId: string }
   | { t: 'REQUEST_REJOIN' }
   | { t: 'ANSWER_REJOIN'; userId: string; allow: boolean }
+  | { t: 'RECOVER'; copy: RoundCopy }
   | { t: 'RESTORE'; round: number; seats: RestoreSeat[]; opener: string; turn?: string; currentBet?: number; log: Record<string, number>[] };
+
+/** What a phone keeps of the round in play (only while betting) and sends back when a restarted room has lost it. The server checks every part against what it already knows. */
+export interface RoundCopy {
+  sessionId: string;
+  roundNumber: number;
+  rev: number;
+  pot: number;
+  currentBet: number;
+  currentTurnIndex: number;
+  showBy: string | null;
+  players: { userId: string; status: Status; sessionBalance: number; roundBet: number }[];
+}
 
 /** One player in a Restore: `total` is their Game total before the round in play (finished rounds only), `roundBet` what they have put into the round in play. */
 export interface RestoreSeat {

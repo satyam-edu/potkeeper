@@ -4,6 +4,7 @@ import { verifyJwt } from '../shared/jwt';
 import { toAction } from '../shared/messages';
 import { simplifyDebts } from '../shared/settle';
 import { SAVE_KEY, loadSaved, makeSaved, shouldSave, type SaveType } from './persist';
+import { acceptCopy } from './recover';
 import { MAX_ATTEMPTS, backoffMs, buildPayload, postSettle, type SettlePayload } from './settleClient';
 import type { ClientMessage, ErrorCode, RoomState, ServerMessage } from '../shared/types';
 
@@ -18,6 +19,8 @@ export class Room extends Server<Cloudflare.Env> {
   users = new Map<string, string>(); // connection id → userId
   saveStatus?: 'saved' | 'failed'; // told to anyone who joins after End Game
   startedAt?: string; // when the first round began (RAM only; only feeds the history record)
+  base: RoomState | null = null; // set only when the room came back from its saved game: what a phone copy of the round in play is checked against
+  recoveredRev: number | null = null; // revision of a phone copy already taken, so a newer one can still replace it
 
   /** Runs each time this room's memory starts empty (a new room, or one that was restarted or wiped): load its saved game if it has one. */
   async onStart() {
@@ -29,6 +32,7 @@ export class Room extends Server<Cloudflare.Env> {
       return this.ctx.storage.delete(SAVE_KEY).catch((e) => console.error(`room ${this.name} could not drop its saved game`, e));
     }
     this.state = r.state;
+    this.base = r.state;
     this.startedAt = r.startedAt;
     console.log(`room ${this.name} came back from its saved game at round ${r.state.roundNumber}`);
   }
@@ -98,6 +102,7 @@ export class Room extends Server<Cloudflare.Env> {
   private dispatch(msg: ClientMessage, conn: Connection) {
     const userId = this.users.get(conn.id);
     if (!userId || !this.state) return this.fail(conn, 'NOT_JOINED');
+    if (msg.t === 'RECOVER') return this.recover(msg.copy);
     const action = toAction(msg, crypto.randomUUID());
     if (!action) return this.fail(conn, 'BAD_MESSAGE');
     const resuming = action.type === 'REOPEN_GAME' || action.type === 'NEW_GAME';
@@ -117,6 +122,21 @@ export class Room extends Server<Cloudflare.Env> {
       this.broadcastSettlement();
       return this.saveGame(buildPayload(this.state!, this.startedAt));
     }
+  }
+
+  /**
+   * The room restarted and lost the round in play; a phone kept a copy of it. Take it only if `acceptCopy` finds it fits the saved game
+   * exactly. Nothing is sent back to the phone either way: the next STATE tells everyone, and a refusal is only logged.
+   */
+  private recover(copy: unknown) {
+    if (!this.base || !this.state) return; // not a room that came back from a save: nothing to recover
+    const r = acceptCopy(this.base, this.state, this.recoveredRev, copy);
+    if (!r.ok) return console.warn(`room ${this.name} refused a phone copy: ${r.reason}`);
+    const here = this.state;
+    this.state = { ...r.state, players: r.state.players.map((p) => ({ ...p, connected: here.players.find((q) => q.userId === p.userId)?.connected ?? false })) }; // who is online now, not who was when it was saved
+    this.recoveredRev = r.state.rev;
+    this.broadcastState();
+    console.log(`room ${this.name} took the round in play back from a phone copy (round ${r.state.roundNumber}, rev ${r.state.rev})`);
   }
 
   /** The room's only DB touchpoint. Persist first so a restart or an API outage can't lose the result. */

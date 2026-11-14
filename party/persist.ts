@@ -48,5 +48,5 @@ export function loadSaved(raw: unknown, now: number): Loaded {
     || !Array.isArray(st.players) || !Array.isArray(st.roundLog) || !Array.isArray(st.historyStack)
     || !st.players.every((p) => p && typeof p.userId === 'string' && typeof p.name === 'string')) return { ok: false, reason: 'shape' };
   if (!checkInvariant(st)) return { ok: false, reason: 'invariant' };
-  return { ok: true, state: { ...st, players: st.players.map((p) => ({ ...p, connected: false })) }, ...(s.startedAt && { startedAt: s.startedAt }) };
+  return { ok: true, state: { ...st, rev: Number.isInteger(st.rev) ? st.rev : 0, players: st.players.map((p) => ({ ...p, connected: false })) }, ...(s.startedAt && { startedAt: s.startedAt }) };
 }

@@ -58,6 +58,7 @@ export function createRoom(code: string, hostId: string, hostName: string, baseB
     showBy: null,
     settledBalances: {},
     settledRounds: 0,
+    rev: 0,
     historyStack: [],
   };
 }
@@ -76,7 +77,8 @@ export function checkInvariant(s: RoomState): boolean {
 export function reduce(state: RoomState, action: Action, actorId: string): Result {
   const r = apply(state, action, actorId);
   if (!r.ok) return r;
-  const next = dropStaleShow(r.state);
+  const quiet = action.type === 'JOIN' || action.type === 'SET_CONNECTED'; // a reconnect is not a change to the game
+  const next = { ...dropStaleShow(r.state), rev: (state.rev ?? 0) + (quiet ? 0 : 1) };
   return checkInvariant(next) ? ok(next) : err('INVARIANT');
 }
 

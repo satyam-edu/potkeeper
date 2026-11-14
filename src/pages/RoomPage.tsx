@@ -6,6 +6,7 @@ import { GameOver } from '../components/GameOver';
 import { GameTable } from '../components/GameTable';
 import { Lobby } from '../components/Lobby';
 import { NamePrompt } from '../components/NamePrompt';
+import { RoomNotice } from '../components/RoomNotice';
 import { Toast } from '../components/Toast';
 import { signed } from '../lib/format';
 import { loadSession, saveSession, type Session } from '../lib/session';
@@ -32,7 +33,7 @@ export function RoomPage({ code }: { code: string }) {
 function Connected({ code, session, onBadToken }: { code: string; session: Session; onBadToken: () => void }) {
   const [, go] = useLocation();
   const create = Number(new URLSearchParams(useSearch()).get('create')) || undefined;
-  const { state, online, error, save, send } = useRoom(code, session, create);
+  const { state, online, error, save, send, notice, clearNotice } = useRoom(code, session, create);
 
   // Clips load as soon as the room opens (not only at the table), so "Game started" is ready when the host taps Start.
   const inRoom = !!state;
@@ -96,6 +97,7 @@ function Connected({ code, session, onBadToken }: { code: string; session: Sessi
   return (
     <>
       <Toast code={error?.code ?? null} id={error?.id ?? 0} />
+      <RoomNotice notice={notice} onDone={clearNotice} />
       {!online && <p className="fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-2 bg-ink text-sm text-neon"><DealingCards size="sm" label="Reconnecting" />Reconnecting…</p>}
       {leaving && inGame && (
         <ConfirmModal
