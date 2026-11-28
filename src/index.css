@@ -213,3 +213,23 @@ img, a {
   background: #f2f2f2;
   color: #0a0a0a;
 }
+
+/* The seat whose turn it is: a lime arc keeps circling the avatar (like a turn timer), so everyone sees who bets next.
+   A conic gradient masked to a 3px ring; it sits outside the avatar, so nothing around the seat moves.
+   Reduced motion: a still full lime ring. */
+@keyframes turn-spin {
+  to { transform: rotate(1turn); }
+}
+.turn-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 35%, var(--color-neon) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: turn-spin 1s linear infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-ring { animation: none; background: var(--color-neon); }
+}

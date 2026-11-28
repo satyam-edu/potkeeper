@@ -18,11 +18,14 @@ export function SeatCard({ p, label, net, dealer, isTurn, isMe, isHost, won, onC
   const plate = won ? 'border-neon' : isTurn ? 'border-white/70' : 'border-line';
   return (
     <Tag onClick={onClick} className={`relative flex w-[72px] flex-col items-center ${out ? 'opacity-40' : ''}`}>
-      <span
-        className={`display grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 text-xl font-bold text-ink ${ring} ${waiting ? 'border-dashed' : ''}`}
-        style={{ background: `hsl(${hue(p.userId)} 80% 70%)` }}
-      >
-        {photo ? <img src={p.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : [...p.name][0]?.toUpperCase() ?? '?'}
+      <span className="relative">
+        <span
+          className={`display grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 text-xl font-bold text-ink ${ring} ${waiting ? 'border-dashed' : ''}`}
+          style={{ background: `hsl(${hue(p.userId)} 80% 70%)` }}
+        >
+          {photo ? <img src={p.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : [...p.name][0]?.toUpperCase() ?? '?'}
+        </span>
+        {isTurn && <span aria-hidden="true" className="turn-ring" />}
       </span>
       {isHost && <span aria-label="Host" className="absolute right-0 top-0 z-20 rounded bg-neon px-1 text-[7px] font-extrabold leading-3 text-ink">HOST</span>}
       {dealer && <span aria-label="Dealer" className="absolute left-1 top-0 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-paper text-[9px] font-bold text-ink shadow">D</span>}
